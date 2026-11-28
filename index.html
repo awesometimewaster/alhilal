@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Demo All-in-One — LKP Al Hilal Bandung</title>
+  <style>
+    :root {
+      --navy: #12325b;
+      --navy-dark: #0b223f;
+      --blue: #1d4ed8;
+      --blue-soft: #eff6ff;
+      --sky: #38bdf8;
+      --green: #15803d;
+      --green-soft: #dcfce7;
+      --amber: #b45309;
+      --amber-soft: #fef3c7;
+      --red: #dc2626;
+      --red-soft: #fee2e2;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    /* Top Header */
+    header {
+      background: linear-gradient(135deg, var(--navy-dark), var(--navy));
+      color: #fff;
+      padding: 18px 28px;
+      border-bottom: 3px solid var(--sky);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .brand h1 { font-size: 20px; font-weight: 700; letter-spacing: 0.2px; }
+    .brand p { font-size: 12.5px; color: #bfdbfe; margin-top: 2px; }
+    .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .kpi-chip {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(56,189,248,0.4);
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+    }
+    .kpi-chip strong { color: var(--sky); font-size: 14px; margin-left: 4px; }
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 15px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:hover { opacity: 0.92; }
+    .btn-primary { background: var(--blue); color: #fff; }
+    .btn-success { background: var(--green); color: #fff; }
+    .btn-amber { background: #d97706; color: #fff; }
+    .btn-danger { background: var(--red); color: #fff; }
+    .btn-outline { background: #fff; color: var(--navy); border: 1.5px solid var(--border); }
+    .btn-ghost { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.28); }
+    .btn-sm { padding: 6px 11px; font-size: 12px; }
+
+    /* BPMN Live Flow Banner */
+    .bpmn-strip {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .step-pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .step-pill.active { background: var(--blue-soft); border-color: var(--blue); color: var(--blue); }
+    .step-pill.done { background: var(--green-soft); border-color: var(--green); color: var(--green); }
+    .step-pill.warn { background: var(--amber-soft); border-color: var(--amber); color: var(--amber); }
+    .step-arrow { color: #94a3b8; font-weight: 700; }
+
+    /* Main Container & Tabs */
+    .container { max-width: 1320px; margin: 22px auto; padding: 0 22px 48px; }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .tab-btn {
+      background: #fff;
+      border: 1.5px solid var(--border);
+      color: var(--navy);
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .tab-btn.active {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+      box-shadow: 0 4px 12px rgba(18,50,91,0.18);
+    }
+    .badge-count {
+      background: var(--sky);
+      color: var(--navy-dark);
+      border-radius: 999px;
+      padding: 1px 8px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .badge-alert { background: var(--red); color: #fff; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* Cards & Grids */
+    .grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 20px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    @media (max-width: 960px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+      margin-bottom: 18px;
+    }
+    .card h2 {
+      font-size: 16.5px;
+      color: var(--navy);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .card .sub { font-size: 12.5px; color: var(--muted); margin-bottom: 16px; }
+
+    /* Form */
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    @media (max-width: 640px) { .form-row { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 12px; font-weight: 700; color: var(--navy); margin-bottom: 5px; }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 13.5px;
+      background: #fff;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(29,78,216,0.12); }
+
+    /* Batch Seat Card */
+    .batch-item {
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      padding: 13px 15px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .batch-item.selected { border-color: var(--blue); background: var(--blue-soft); }
+    .batch-item.full { opacity: 0.65; background: #fef2f2; border-color: #fca5a5; }
+    .batch-top { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
+    .batch-title { font-weight: 700; font-size: 14px; color: var(--navy); }
+    .batch-price { font-weight: 800; font-size: 14px; color: var(--green); white-space: nowrap; }
+    .batch-meta { font-size: 12px; color: var(--muted); margin: 4px 0 8px; }
+    .seat-bar { height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; display: flex; }
+    .seat-enrolled { background: var(--green); }
+    .seat-locked { background: #f59e0b; }
+    .seat-labels { display: flex; justify-content: space-between; font-size: 11.5px; margin-top: 5px; color: var(--muted); }
+
+    /* Status Badges */
+    .status {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .status-PENDING_PAYMENT { background: var(--amber-soft); color: var(--amber); }
+    .status-ENROLLED { background: var(--green-soft); color: var(--green); }
+    .status-MANUAL_REVIEW { background: var(--blue-soft); color: var(--blue); }
+    .status-EXPIRED, .status-FAILED { background: var(--red-soft); color: var(--red); }
+
+    /* Invoice Preview */
+    .invoice-box {
+      background: linear-gradient(180deg, #f8fafc, #ffffff);
+      border: 2px dashed #93c5fd;
+      border-radius: 12px;
+      padding: 18px;
+      text-align: center;
+    }
+    .qr-mock {
+      width: 132px;
+      height: 132px;
+      margin: 12px auto;
+      background:
+        repeating-linear-gradient(90deg, #0f172a 0 8px, #fff 8px 14px),
+        repeating-linear-gradient(0deg, #0f172a 0 8px, transparent 8px 16px);
+      border: 8px solid #fff;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+      border-radius: 8px;
+    }
+
+    /* Table */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left;
+      background: #f8fafc;
+      color: var(--navy);
+      padding: 10px 12px;
+      border-bottom: 2px solid var(--border);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    td { padding: 11px 12px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
+    .actions-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    /* LMS E-Card & Modules */
+    .ecard {
+      background: linear-gradient(135deg, var(--navy), #1e40af);
+      color: #fff;
+      border-radius: 14px;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+    .ecard small { color: #bfdbfe; text-transform: uppercase; font-size: 10.5px; letter-spacing: 1px; }
+    .ecard h3 { font-size: 20px; margin: 6px 0 4px; }
+    .ecard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; font-size: 12.5px; }
+    .module-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 8px;
+      background: #fff;
+    }
+    .module-row.done { background: #f0fdf4; border-color: #86efac; }
+
+    /* WhatsApp Bot Mock */
+    .wa-box {
+      background: #e5ddd5;
+      border-radius: 12px;
+      padding: 14px;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+    .wa-msg {
+      background: #dcf8c6;
+      border-radius: 10px;
+      padding: 10px 13px;
+      margin-bottom: 10px;
+      font-size: 12.5px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+    }
+    .wa-head { font-weight: 700; color: #075e54; font-size: 11.5px; margin-bottom: 4px; display: flex; justify-content: space-between; }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      max-width: 440px;
+      padding: 13px 18px;
+      border-radius: 10px;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(15,23,42,0.25);
+      display: none;
+      z-index: 999;
+    }
+    .empty { text-align: center; padding: 30px; color: var(--muted); font-size: 13.5px; }
+    .mono { font-family: Consolas, monospace; font-size: 12px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>LKP Al Hilal Bandung — Live Demo Sistem All-in-One</h1>
+    <p>Prototipe Terintegrasi: Pendaftaran Mandiri + Payment Gateway (VA/QRIS) + Auto-Aktivasi LMS</p>
+  </div>
+  <div class="header-actions">
+    <div class="kpi-chip">Terdaftar <strong id="kpiTotal">0</strong></div>
+    <div class="kpi-chip">LMS Aktif <strong id="kpiLms">0</strong></div>
+    <div class="kpi-chip">Auto-Reconcile <strong id="kpiAuto">100%</strong></div>
+    <button class="btn btn-ghost btn-sm" onclick="resetDemo()">Reset Demo</button>
+  </div>
+</header>
+
+<div class="bpmn-strip" id="bpmnStrip">
+  <span class="step-pill active" id="st1">1. Isi Form &amp; Soft-Lock Kuota</span>
+  <span class="step-arrow">→</span>
+  <span class="step-pill" id="st2">2. Terbit VA / QRIS (Timer 24 Jam)</span>
+  <span class="step-arrow">→</span>
+  <span class="step-pill" id="st3">3. Event-Based GW (Webhook / Expire)</span>
+  <span class="step-arrow">→</span>
+  <span class="step-pill" id="st4">4. Auto-Aktivasi LMS &amp; Kirim WA</span>
+  <span class="step-arrow">→</span>
+  <span class="step-pill" id="st5">5. Peserta Login LMS</span>
+</div>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('portal', this)">1. Portal Pendaftaran</button>
+    <button class="tab-btn" onclick="switchTab('gateway', this)">
+      2. Simulator Payment Gateway
+      <span class="badge-count" id="badgePending">0</span>
+    </button>
+    <button class="tab-btn" onclick="switchTab('lms', this)">
+      3. Portal LMS Peserta
+      <span class="badge-count" id="badgeLms">0</span>
+    </button>
+    <button class="tab-btn" onclick="switchTab('admin', this)">
+      4. Dashboard Admin, Keuangan &amp; WA Bot
+      <span class="badge-count badge-alert" id="badgeAnomaly" style="display:none">0</span>
+    </button>
+  </div>
+
+  <!-- TAB 1: PORTAL PENDAFTARAN -->
+  <div id="tab-portal" class="panel active">
+    <div class="grid-2">
+      <div class="card">
+        <h2>
+          Formulir Pendaftaran Mandiri (24/7)
+          <button class="btn btn-outline btn-sm" type="button" onclick="fillSampleParticipant()">Isi Contoh Cepat</button>
+        </h2>
+        <p class="sub">Menggantikan Google Form &amp; upload bukti manual. Kuota kelas langsung dikunci (soft-lock) saat submit.</p>
+
+        <form id="regForm" onsubmit="submitRegistration(event)">
+          <label>Pilih Program &amp; Batch Kelas (Kuota Real-Time)</label>
+          <div id="batchList"></div>
+
+          <div class="form-row">
+            <div>
+              <label>NIK / Nomor Identitas (Unik)</label>
+              <input id="fNik" required placeholder="3273010101000001" />
+            </div>
+            <div>
+              <label>Nama Lengkap Calon Peserta</label>
+              <input id="fName" required placeholder="Contoh: Budi Santoso" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div>
+              <label>Email (Otomatis jadi Akun SSO LMS)</label>
+              <input id="fEmail" type="email" required placeholder="budi@email.com" />
+            </div>
+            <div>
+              <label>Nomor WhatsApp Aktif</label>
+              <input id="fWa" required placeholder="081234567890" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div>
+              <label>Metode Pembayaran Otomatis</label>
+              <select id="fMethod">
+                <option value="QRIS">QRIS Dinamis (Otomatis Terverifikasi)</option>
+                <option value="VA_BCA">Virtual Account BCA (Closed Amount)</option>
+                <option value="VA_BRI">Virtual Account BRI (Closed Amount)</option>
+              </select>
+            </div>
+            <div style="display:flex; align-items:flex-end;">
+              <button class="btn btn-primary" style="width:100%" type="submit">Daftar &amp; Terbitkan Invoice VA/QRIS</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Invoice Digital &amp; Status Soft-Lock</h2>
+        <p class="sub">Terbit otomatis dalam hitungan detik tanpa campur tangan admin.</p>
+        <div id="invoicePreview">
+          <div class="empty">
+            Silakan isi formulir di sebelah kiri (atau klik <strong>"Isi Contoh Cepat"</strong>) untuk melihat penerbitan Invoice VA/QRIS dan penguncian kuota kursi secara <em>real-time</em>.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: SIMULATOR PAYMENT GATEWAY -->
+  <div id="tab-gateway" class="panel">
+    <div class="card">
+      <h2>
+        Simulator Payment Gateway Webhook &amp; SLA Timer (Event-Based Gateway)
+        <button class="btn btn-danger btn-sm" onclick="simulateExpire()">Simulasikan Timer 24 Jam Habis (Auto-Expire)</button>
+      </h2>
+      <p class="sub">
+        Uji seluruh skenario BPMN To-Be secara langsung: <strong>Happy Path (Bayar Lunas)</strong>, <strong>Idempotency (Webhook Duplikat)</strong>, <strong>Keamanan Signature (401)</strong>, <strong>Anomali Kurang Bayar</strong>, dan <strong>Auto-Expire 24 Jam</strong>.
+      </p>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Kode &amp; Peserta</th>
+              <th>Kelas &amp; Metode</th>
+              <th>Nominal</th>
+              <th>Status</th>
+              <th>Simulasi Event Payment Gateway</th>
+            </tr>
+          </thead>
+          <tbody id="gatewayTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: PORTAL LMS PESERTA -->
+  <div id="tab-lms" class="panel">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Peserta Aktif di LMS (Auto-Enrolled)</h2>
+        <p class="sub">Menggantikan proses invite Grup WA manual. Begitu pembayaran lunas, akun &amp; kelas LMS aktif otomatis.</p>
+        <div id="lmsList"></div>
+      </div>
+      <div class="card">
+        <h2>Ruang Belajar LMS &amp; E-Card Peserta</h2>
+        <p class="sub">Klik peserta di kiri untuk melihat E-Card digital serta mencoba centang progres modul pembelajaran.</p>
+        <div id="lmsDetail">
+          <div class="empty">Belum ada peserta yang aktif di LMS. Selesaikan 1 pembayaran di Tab 2 untuk melihat aktivasi otomatis.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: DASHBOARD ADMIN, KEUANGAN & WA BOT -->
+  <div id="tab-admin" class="panel">
+    <div class="grid-2">
+      <div>
+        <div class="card">
+          <h2><span>Antrean Exception Keuangan (<span class="mono">MANUAL_REVIEW</span>)</span></h2>
+          <p class="sub">Tim Administrasi &amp; Keuangan hanya turun tangan jika terjadi anomali pembayaran — bebas dari cek mutasi rutin.</p>
+          <div id="anomalyList"></div>
+        </div>
+
+        <div class="card">
+          <h2><span>Live Audit Trail (<span class="mono">audit_logs</span>)</span></h2>
+          <p class="sub">Rekam jejak otomatis setiap transisi status untuk akuntabilitas <em>Smart Management</em>.</p>
+          <div style="max-height:300px; overflow-y:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Waktu</th>
+                  <th>Aktor</th>
+                  <th>Transisi Status</th>
+                  <th>Catatan</th>
+                </tr>
+              </thead>
+              <tbody id="auditTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Simulasi WhatsApp Bot &amp; Email Otomatis</h2>
+        <p class="sub">Seluruh notifikasi (E-Card, kredensial LMS, pembatalan otomatis) terkirim tanpa japri manual staf.</p>
+        <div class="wa-box" id="waBox"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  let state = null;
+  let selectedBatchId = "batch-komputer-1";
+  let lastInvoice = null;
+  let selectedLmsRegId = null;
+  let sampleIdx = 0;
+
+  const SAMPLES = [
+    { nik: "3273010101000001", name: "Budi Santoso", email: "budi.santoso@email.com", wa: "081234567890" },
+    { nik: "3273010202000002", name: "Siti Aminah", email: "siti.aminah@email.com", wa: "081298765432" },
+    { nik: "3273010303000003", name: "Andi Pratama", email: "andi.pratama@email.com", wa: "081355556666" },
+    { nik: "3273010404000004", name: "Rina Wulandari", email: "rina.wulandari@email.com", wa: "081377778888" },
+  ];
+
+  const rp = (n) => "Rp " + Number(n || 0).toLocaleString("id-ID");
+
+  function toast(msg, type = "info") {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.style.background = type === "ok" ? "#15803d" : type === "err" ? "#dc2626" : type === "warn" ? "#b45309" : "#12325b";
+    el.style.display = "block";
+    clearTimeout(window._tTimer);
+    window._tTimer = setTimeout(() => (el.style.display = "none"), 4200);
+  }
+
+  function switchTab(id, btn) {
+    document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+    document.getElementById("tab-" + id).classList.add("active");
+    if (btn) btn.classList.add("active");
+  }
+
+  function fillSampleParticipant() {
+    const s = SAMPLES[sampleIdx % SAMPLES.length];
+    sampleIdx++;
+    document.getElementById("fNik").value = s.nik;
+    document.getElementById("fName").value = s.name;
+    document.getElementById("fEmail").value = s.email;
+    document.getElementById("fWa").value = s.wa;
+  }
+
+  async function api(path, method = "GET", body = null) {
+    const opts = { method, headers: { "Content-Type": "application/json" } };
+    if (body) opts.body = JSON.stringify(body);
+    const res = await fetch(path, opts);
+    const data = await res.json();
+    if (data.snapshot) {
+      state = data.snapshot;
+      renderAll();
+    }
+    return { status: res.status, data };
+  }
+
+  async function loadState() {
+    const res = await fetch("/api/state");
+    state = await res.json();
+    renderAll();
+  }
+
+  async function submitRegistration(e) {
+    e.preventDefault();
+    const payload = {
+      batch_id: selectedBatchId,
+      nik_or_id: document.getElementById("fNik").value.trim(),
+      full_name: document.getElementById("fName").value.trim(),
+      email: document.getElementById("fEmail").value.trim(),
+      phone_wa: document.getElementById("fWa").value.trim(),
+      payment_method: document.getElementById("fMethod").value,
+    };
+    const { data } = await api("/api/registrations", "POST", payload);
+    if (!data.ok) {
+      toast("Ditolak Sistem (Anti-Overbooking): " + data.error, "err");
+      return;
+    }
+    lastInvoice = { ...data.data, full_name: payload.full_name };
+    renderInvoice();
+    toast("Pendaftaran berhasil! Kuota terkunci (soft-lock) & Invoice VA/QRIS terbit.", "ok");
+    document.getElementById("regForm").reset();
+  }
+
+  async function triggerWebhook(code, mode) {
+    const { status, data } = await api("/api/simulate/webhook", "POST", { registration_code: code, mode });
+    if (mode === "BAD_SIG") {
+      toast(`HTTP ${status}: ${data.error} (Keamanan SHA-512 aktif!)`, "err");
+    } else if (mode === "ANOMALY") {
+      toast(`${data.status}: ${data.message}`, "warn");
+    } else if (mode === "DUPLICATE") {
+      toast(`Uji Idempotency: ${data.message}`, "info");
+    } else if (data.ok) {
+      toast("Webhook Settlement Valid! Akun LMS aktif otomatis & notifikasi WA terkirim.", "ok");
+      if (state.lmsEnrollments.length > 0) selectedLmsRegId = state.lmsEnrollments[0].id;
+      renderAll();
+    } else {
+      toast(data.error || "Gagal memproses webhook", "err");
+    }
+  }
+
+  async function doFinanceOverride(code, decision) {
+    const notes = decision === "APPROVE"
+      ? "Mutasi manual diverifikasi Tim Keuangan — override lunas & aktifkan LMS"
+      : "Dana tidak terverifikasi — transaksi dibatalkan & kuota kursi dilepas";
+    const { data } = await api("/api/finance/override", "POST", { registration_code: code, decision, notes });
+    if (data.ok) {
+      toast(
+        decision === "APPROVE"
+          ? "Override APPROVE berhasil! Akun LMS aktif otomatis."
+          : "Override REJECT berhasil! Transaksi dibatalkan & kursi dilepas.",
+        decision === "APPROVE" ? "ok" : "warn"
+      );
+    }
+  }
+
+  async function simulateExpire() {
+    const { data } = await api("/api/simulate/expire", "POST", {});
+    if (data.releasedCount > 0) {
+      toast(`Timer 24 Jam aktif: ${data.releasedCount} tagihan kedaluwarsa dibatalkan & kursi dilepas otomatis.`, "warn");
+    } else {
+      toast("Tidak ada tagihan PENDING_PAYMENT untuk di-expire.", "info");
+    }
+  }
+
+  async function toggleModule(regId, modId) {
+    await api("/api/lms/progress", "POST", { registration_id: regId, module_id: modId });
+    toast("Progres pembelajaran LMS diperbarui secara real-time!", "ok");
+  }
+
+  async function resetDemo() {
+    lastInvoice = null;
+    selectedLmsRegId = null;
+    sampleIdx = 0;
+    await api("/api/reset", "POST", {});
+    renderInvoice();
+    toast("Data demo berhasil di-reset ke kondisi awal.", "info");
+  }
+
+  function updateBpmnStrip() {
+    const s = state.stats;
+    const setCls = (id, cls) => (document.getElementById(id).className = "step-pill " + cls);
+    setCls("st1", s.totalRegistrations > 0 ? "done" : "active");
+    setCls("st2", s.totalRegistrations > 0 ? (s.pendingPayment > 0 ? "active" : "done") : "");
+    setCls("st3", s.manualReview > 0 ? "warn" : (s.enrolled > 0 || s.expiredOrFailed > 0 ? "done" : (s.pendingPayment > 0 ? "active" : "")));
+    setCls("st4", s.lmsActive > 0 ? "done" : "");
+    setCls("st5", s.lmsActive > 0 ? "active" : "");
+  }
+
+  function renderInvoice() {
+    const box = document.getElementById("invoicePreview");
+    if (!lastInvoice) {
+      box.innerHTML = `<div class="empty">Silakan isi formulir di sebelah kiri (atau klik <strong>"Isi Contoh Cepat"</strong>) untuk melihat penerbitan Invoice VA/QRIS dan penguncian kuota kursi secara <em>real-time</em>.</div>`;
+      return;
+    }
+    const liveReg = state?.registrations.find((r) => r.registration_code === lastInvoice.registration_code);
+    const curStatus = liveReg ? liveReg.status : lastInvoice.status;
+    box.innerHTML = `
+      <div class="invoice-box">
+        <span class="status status-${curStatus}">${curStatus}</span>
+        <h3 style="margin-top:10px; color:#12325b;">${lastInvoice.registration_code}</h3>
+        <div style="font-size:13px; color:#475569; margin-bottom:6px;">Peserta: <strong>${lastInvoice.full_name}</strong></div>
+        <div style="font-size:22px; font-weight:800; color:#15803d; margin:8px 0;">${rp(lastInvoice.amount_due)}</div>
+        <div class="qr-mock"></div>
+        <div class="mono" style="background:#f1f5f9; padding:8px; border-radius:6px; margin:8px 0; word-break:break-all;">
+          ${lastInvoice.payment_method}: <strong>${lastInvoice.va_or_pay_url}</strong>
+        </div>
+        <div style="font-size:11.5px; color:#b45309; margin-bottom:14px;">
+          Batas Bayar (Timer Event): <strong>24 Jam</strong> — Kursi kelas sudah terkunci (Soft-Lock)
+        </div>
+        ${
+          curStatus === "PENDING_PAYMENT"
+            ? `<div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+                <button class="btn btn-success btn-sm" onclick="triggerWebhook('${lastInvoice.registration_code}', 'PAID')">Simulasikan Bayar Lunas Sekarang</button>
+                <button class="btn btn-amber btn-sm" onclick="triggerWebhook('${lastInvoice.registration_code}', 'ANOMALY')">Simulasi Anomali</button>
+              </div>`
+            : `<button class="btn btn-primary btn-sm" onclick="switchTab('lms', document.querySelectorAll('.tab-btn')[2])">Buka Portal LMS Peserta →</button>`
+        }
+      </div>
+    `;
+  }
+
+  function renderAll() {
+    if (!state) return;
+    const st = state.stats;
+    document.getElementById("kpiTotal").textContent = st.totalRegistrations;
+    document.getElementById("kpiLms").textContent = st.lmsActive;
+    document.getElementById("kpiAuto").textContent = st.autoReconcileRate + "%";
+    document.getElementById("badgePending").textContent = st.pendingPayment;
+    document.getElementById("badgeLms").textContent = st.lmsActive;
+    const ab = document.getElementById("badgeAnomaly");
+    ab.textContent = st.manualReview;
+    ab.style.display = st.manualReview > 0 ? "inline-block" : "none";
+
+    updateBpmnStrip();
+
+    // Render Batches
+    const bList = document.getElementById("batchList");
+    bList.innerHTML = state.batches
+      .map((b) => {
+        const isFull = b.available_seats <= 0;
+        const pctE = (b.enrolled_count / b.max_quota) * 100;
+        const pctL = (b.locked_count / b.max_quota) * 100;
+        return `
+          <div class="batch-item ${selectedBatchId === b.id ? "selected" : ""} ${isFull ? "full" : ""}"
+               onclick="selectedBatchId='${b.id}'; renderAll();">
+            <div class="batch-top">
+              <div class="batch-title">${b.program_name} — ${b.batch_name}</div>
+              <div class="batch-price">${rp(b.fee_amount)}</div>
+            </div>
+            <div class="batch-meta">${b.schedule_info}</div>
+            <div class="seat-bar">
+              <div class="seat-enrolled" style="width:${pctE}%"></div>
+              <div class="seat-locked" style="width:${pctL}%"></div>
+            </div>
+            <div class="seat-labels">
+              <span>Terdaftar: <strong>${b.enrolled_count}</strong> | Terkunci (24j): <strong>${b.locked_count}</strong></span>
+              <span style="color:${isFull ? "#dc2626" : "#15803d"}; font-weight:700;">
+                ${isFull ? "KUOTA PENUH (Anti-Overbooking)" : "Sisa " + b.available_seats + " / " + b.max_quota + " kursi"}
+              </span>
+            </div>
+          </div>`;
+      })
+      .join("");
+
+    renderInvoice();
+
+    // Render Gateway Table
+    const gwBody = document.getElementById("gatewayTable");
+    if (state.registrations.length === 0) {
+      gwBody.innerHTML = `<tr><td colspan="5" class="empty">Belum ada pendaftaran. Silakan buat pendaftaran terlebih dahulu di <strong>Tab 1: Portal Pendaftaran</strong>.</td></tr>`;
+    } else {
+      gwBody.innerHTML = state.registrations
+        .map((r) => `
+          <tr>
+            <td><strong>${r.registration_code}</strong><br/><span style="color:#64748b;font-size:12px;">${r.participant.full_name} (${r.participant.phone_wa})</span></td>
+            <td>${r.batch.program_name}<br/><span class="mono" style="color:#64748b;">${r.payment.payment_method} • ${r.payment.va_or_pay_url}</span></td>
+            <td><strong>${rp(r.amount_due)}</strong></td>
+            <td><span class="status status-${r.status}">${r.status}</span></td>
+            <td>
+              <div class="actions-wrap">
+                ${
+                  r.status === "PENDING_PAYMENT"
+                    ? `
+                      <button class="btn btn-success btn-sm" onclick="triggerWebhook('${r.registration_code}','PAID')">Bayar Lunas (Valid)</button>
+                      <button class="btn btn-amber btn-sm" onclick="triggerWebhook('${r.registration_code}','ANOMALY')">Bayar Anomali</button>
+                      <button class="btn btn-outline btn-sm" onclick="triggerWebhook('${r.registration_code}','BAD_SIG')">Signature Palsu</button>
+                    `
+                    : r.status === "ENROLLED"
+                    ? `
+                      <button class="btn btn-outline btn-sm" onclick="triggerWebhook('${r.registration_code}','DUPLICATE')">Uji Webhook Duplikat</button>
+                      <button class="btn btn-primary btn-sm" onclick="selectedLmsRegId='${r.id}'; renderAll(); switchTab('lms', document.querySelectorAll('.tab-btn')[2])">Lihat LMS</button>
+                    `
+                    : `<span style="color:#64748b; font-size:12px;">${r.status === "MANUAL_REVIEW" ? "Menunggu keputusan di Tab 4 (Keuangan)" : "Selesai (" + r.status + ")"}</span>`
+                }
+              </div>
+            </td>
+          </tr>`)
+        .join("");
+    }
+
+    // Render LMS List & Detail
+    const lmsList = document.getElementById("lmsList");
+    if (state.lmsEnrollments.length === 0) {
+      lmsList.innerHTML = `<div class="empty">Belum ada akun LMS aktif. Lakukan pembayaran lunas di Tab 1 atau Tab 2 untuk melihat aktivasi LMS otomatis.</div>`;
+      document.getElementById("lmsDetail").innerHTML = `<div class="empty">Pilih peserta LMS untuk melihat E-Card &amp; modul pembelajaran.</div>`;
+    } else {
+      if (!selectedLmsRegId || !state.lmsEnrollments.some((x) => x.id === selectedLmsRegId)) {
+        selectedLmsRegId = state.lmsEnrollments[0].id;
+      }
+      lmsList.innerHTML = state.lmsEnrollments
+        .map((r) => `
+          <div class="batch-item ${selectedLmsRegId === r.id ? "selected" : ""}" onclick="selectedLmsRegId='${r.id}'; renderAll();">
+            <div class="batch-top">
+              <div class="batch-title">${r.participant.full_name} <span class="mono" style="color:#15803d;">(${r.lms.id})</span></div>
+              <span class="status status-ENROLLED">${r.lms.lms_status} • ${r.lms.progress_pct}%</span>
+            </div>
+            <div class="batch-meta">${r.batch.program_name} (${r.batch.batch_name})<br/>Login SSO: <strong>${r.lms.lms_username}</strong></div>
+          </div>`)
+        .join("");
+
+      const active = state.lmsEnrollments.find((x) => x.id === selectedLmsRegId);
+      document.getElementById("lmsDetail").innerHTML = `
+        <div class="ecard">
+          <small>E-CARD PESERTA RESMI — LKP AL HILAL BANDUNG</small>
+          <h3>${active.participant.full_name}</h3>
+          <div style="font-size:13px; color:#93c5fd;">${active.batch.program_name} • ${active.batch.batch_name}</div>
+          <div class="ecard-grid">
+            <div><small>ID Pendaftaran</small><br/><strong>${active.registration_code}</strong></div>
+            <div><small>ID Akun LMS</small><br/><strong>${active.lms.id} (${active.lms.lms_status})</strong></div>
+            <div><small>Jadwal Kelas</small><br/><strong>${active.batch.schedule_info}</strong></div>
+            <div><small>Progres Belajar</small><br/><strong>${active.lms.progress_pct}% Selesai</strong></div>
+          </div>
+        </div>
+        <h3 style="margin:18px 0 10px; font-size:14.5px; color:#12325b;">Modul Pembelajaran &amp; Presensi LMS</h3>
+        ${active.lms.modules
+          .map((m) => `
+            <div class="module-row ${m.done ? "done" : ""}">
+              <div>
+                <div style="font-weight:700; font-size:13px;">${m.title}</div>
+                <div style="font-size:11.5px; color:#64748b;">Durasi: ${m.duration}</div>
+              </div>
+              <button class="btn btn-sm ${m.done ? "btn-success" : "btn-outline"}" onclick="toggleModule('${active.id}','${m.id}')">
+                ${m.done ? "✓ Selesai" : "Tandai Selesai"}
+              </button>
+            </div>`)
+          .join("")}
+      `;
+    }
+
+    // Render Finance Anomalies
+    const anomalies = state.registrations.filter((r) => r.status === "MANUAL_REVIEW");
+    const anBox = document.getElementById("anomalyList");
+    if (anomalies.length === 0) {
+      anBox.innerHTML = `<div class="empty" style="padding:18px;">Tidak ada transaksi anomali saat ini. Tim Keuangan bebas dari pengecekan manual!</div>`;
+    } else {
+      anBox.innerHTML = anomalies
+        .map((r) => `
+          <div class="batch-item" style="border-color:#f59e0b; background:#fffbeb;">
+            <div class="batch-top">
+              <div class="batch-title">${r.registration_code} — ${r.participant.full_name}</div>
+              <span class="status status-MANUAL_REVIEW">MANUAL_REVIEW</span>
+            </div>
+            <div class="batch-meta">
+              Tagihan: <strong>${rp(r.amount_due)}</strong> | Dana Masuk: <strong style="color:#dc2626;">${rp(r.payment.amount_paid)}</strong> (Selisih / Anomali)
+            </div>
+            <div class="actions-wrap">
+              <button class="btn btn-success btn-sm" onclick="doFinanceOverride('${r.registration_code}','APPROVE')">Approve &amp; Aktifkan LMS</button>
+              <button class="btn btn-danger btn-sm" onclick="doFinanceOverride('${r.registration_code}','REJECT')">Reject &amp; Lepas Kuota</button>
+            </div>
+          </div>`)
+        .join("");
+    }
+
+    // Render WhatsApp Bot Inbox
+    const waBox = document.getElementById("waBox");
+    if (state.notifications.length === 0) {
+      waBox.innerHTML = `<div class="empty">Belum ada notifikasi WhatsApp otomatis yang terkirim.</div>`;
+    } else {
+      waBox.innerHTML = state.notifications
+        .map((n) => `
+          <div class="wa-msg">
+            <div class="wa-head">
+              <span>🤖 LKP Al Hilal Bot → ${n.to}</span>
+              <span>${new Date(n.at).toLocaleTimeString("id-ID")}</span>
+            </div>
+            <div>${n.message}</div>
+          </div>`)
+        .join("");
+    }
+
+    // Render Audit Logs
+    const auditBody = document.getElementById("auditTable");
+    if (state.auditLogs.length === 0) {
+      auditBody.innerHTML = `<tr><td colspan="4" class="empty">Belum ada aktivitas tercatat.</td></tr>`;
+    } else {
+      auditBody.innerHTML = state.auditLogs
+        .map((l) => `
+          <tr>
+            <td class="mono">${new Date(l.at).toLocaleTimeString("id-ID")}</td>
+            <td class="mono"><strong>${l.actor}</strong></td>
+            <td class="mono">${l.old_status} → <strong>${l.new_status}</strong></td>
+            <td style="font-size:12px;">${l.notes}</td>
+          </tr>`)
+        .join("");
+    }
+  }
+
+  loadState();
+</script>
+</body>
+</html>
