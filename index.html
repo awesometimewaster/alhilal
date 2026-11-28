@@ -536,21 +536,244 @@
     document.getElementById("fWa").value = s.wa;
   }
 
+  let useLocalEngine = false;
+
+  // Built-in All-in-One Engine (Otomatis aktif di Vercel / GitHub Pages / Offline tanpa Node.js)
+  const LocalEngine = (() => {
+    const MODS = {
+      "batch-komputer-1": [
+        { id: "m1", title: "Modul 1: Pengantar Perkantoran Digital & Cloud Storage", duration: "90 menit", done: false },
+        { id: "m2", title: "Modul 2: Pengolahan Dokumen & Spreadsheet Otomatis", duration: "120 menit", done: false },
+        { id: "m3", title: "Modul 3: Presentasi Profesional & Simulasi Uji Kompetensi", duration: "120 menit", done: false },
+      ],
+      "batch-desain-2": [
+        { id: "m1", title: "Modul 1: Prinsip Desain Visual & Tipografi Modern", duration: "90 menit", done: false },
+        { id: "m2", title: "Modul 2: Produksi Aset Branding & Konten Media Sosial", duration: "150 menit", done: false },
+        { id: "m3", title: "Modul 3: Portofolio Proyek Klien & Review Instruktur", duration: "120 menit", done: false },
+      ],
+      "batch-inggris-3": [
+        { id: "m1", title: "Modul 1: Workplace Communication & Email Etiquette", duration: "90 menit", done: false },
+        { id: "m2", title: "Modul 2: Presentation & Meeting Speaking Practice", duration: "120 menit", done: false },
+        { id: "m3", title: "Modul 3: Mock Interview & Business Roleplay", duration: "90 menit", done: false },
+      ],
+    };
+
+    function defaultStore() {
+      return {
+        seq: 0,
+        batches: [
+          {
+            id: "batch-komputer-1", program_code: "PRG-KMP-01",
+            program_name: "Operator Komputer & Perkantoran Digital",
+            batch_name: "Batch Mei 2026 - Pagi",
+            schedule_info: "Senin & Rabu, 09.00 - 11.30 WIB (Lab 1)",
+            fee_amount: 1250000, max_quota: 50, locked_count: 0, enrolled_count: 0, status: "OPEN",
+          },
+          {
+            id: "batch-desain-2", program_code: "PRG-DSG-02",
+            program_name: "Desain Grafis & Konten Kreatif",
+            batch_name: "Batch Mei 2026 - Akhir Pekan",
+            schedule_info: "Sabtu, 09.00 - 14.00 WIB (Lab 2)",
+            fee_amount: 1500000, max_quota: 50, locked_count: 0, enrolled_count: 0, status: "OPEN",
+          },
+          {
+            id: "batch-inggris-3", program_code: "PRG-ING-03",
+            program_name: "Bahasa Inggris Bisnis & Percakapan",
+            batch_name: "Batch Juni 2026 - Malam",
+            schedule_info: "Selasa & Kamis, 19.00 - 21.00 WIB (Ruang 3)",
+            fee_amount: 1100000, max_quota: 50, locked_count: 0, enrolled_count: 0, status: "OPEN",
+          },
+        ],
+        participants: [],
+        registrations: [],
+        payments: [],
+        lmsEnrollments: [],
+        notifications: [],
+        auditLogs: [],
+      };
+    }
+
+    let store = (() => {
+      try {
+        const saved = localStorage.getItem("lkp_alhilal_demo_v1");
+        return saved ? JSON.parse(saved) : defaultStore();
+      } catch { return defaultStore(); }
+    })();
+
+    const save = () => { try { localStorage.setItem("lkp_alhilal_demo_v1", JSON.stringify(store)); } catch {} };
+    const log = (entity_type, entity_id, old_status, new_status, actor, notes) => {
+      store.auditLogs.unshift({ id: store.auditLogs.length + 1, entity_type, entity_id, old_status: old_status || "NEW", new_status, actor, notes, at: new Date().toISOString() });
+    };
+    const notify = (to, message) => {
+      store.notifications.unshift({ id: `WA-${store.notifications.length + 1}`, at: new Date().toISOString(), channel: "WHATSAPP_AND_EMAIL", to, message });
+    };
+
+    function snapshot() {
+      const batches = store.batches.map((b) => ({ ...b, available_seats: Math.max(0, b.max_quota - (b.enrolled_count + b.locked_count)) }));
+      const registrations = store.registrations.slice().reverse().map((r) => ({
+        ...r,
+        participant: store.participants.find((p) => p.id === r.participant_id),
+        batch: store.batches.find((b) => b.id === r.batch_id),
+        payment: store.payments.find((p) => p.registration_id === r.id),
+        lms: store.lmsEnrollments.find((l) => l.registration_id === r.id) || null,
+      }));
+      const lmsEnrollments = registrations.filter((r) => r.lms !== null);
+      const enrolled = registrations.filter((r) => r.status === "ENROLLED").length;
+      const autoEnrolled = store.auditLogs.filter((l) => l.actor === "SYSTEM_WEBHOOK" && l.new_status === "ENROLLED").length;
+      return {
+        batches, registrations, lmsEnrollments, notifications: store.notifications, auditLogs: store.auditLogs,
+        stats: {
+          totalRegistrations: registrations.length,
+          pendingPayment: registrations.filter((r) => r.status === "PENDING_PAYMENT").length,
+          enrolled,
+          manualReview: registrations.filter((r) => r.status === "MANUAL_REVIEW").length,
+          expiredOrFailed: registrations.filter((r) => r.status === "EXPIRED" || r.status === "FAILED").length,
+          lmsActive: lmsEnrollments.length,
+          autoReconcileRate: enrolled > 0 ? Math.round((autoEnrolled / enrolled) * 100) : 100,
+        },
+      };
+    }
+
+    function handle(path, method, body) {
+      if (path === "/api/state" && method === "GET") return { status: 200, data: snapshot() };
+      if (path === "/api/reset") { store = defaultStore(); save(); return { status: 200, data: { ok: true, snapshot: snapshot() } }; }
+      if (path === "/api/registrations") {
+        const batch = store.batches.find((b) => b.id === body.batch_id);
+        if (!batch || batch.status !== "OPEN") return { status: 409, data: { ok: false, error: "Kelas tidak ditemukan atau sudah ditutup.", snapshot: snapshot() } };
+        if (batch.max_quota - (batch.enrolled_count + batch.locked_count) <= 0) return { status: 409, data: { ok: false, error: "Kuota kelas sudah penuh. Silakan pilih jadwal batch lain.", snapshot: snapshot() } };
+        batch.locked_count += 1;
+        let part = store.participants.find((p) => p.nik_or_id === body.nik_or_id);
+        if (!part) { part = { id: `part-${store.participants.length + 1}`, ...body }; store.participants.push(part); } else { Object.assign(part, body); }
+        const regCode = `REG-2026-${String(++store.seq).padStart(4, "0")}`;
+        const expiredAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+        const reg = { id: `reg-${store.registrations.length + 1}`, registration_code: regCode, participant_id: part.id, batch_id: batch.id, amount_due: batch.fee_amount, status: "PENDING_PAYMENT", created_at: new Date().toISOString(), expired_at: expiredAt };
+        store.registrations.push(reg);
+        const pgTxId = `PG-${regCode}`;
+        const vaUrl = body.payment_method === "QRIS" ? `https://pay.alhilal-bandung.id/qris/${pgTxId}` : `88012${regCode.replace(/\D/g, "")}`;
+        store.payments.push({ id: `pay-${store.payments.length + 1}`, registration_id: reg.id, pg_transaction_id: pgTxId, payment_method: body.payment_method || "QRIS", va_or_pay_url: vaUrl, amount_paid: 0, pg_status: "PENDING" });
+        log("REGISTRATION", reg.id, null, "PENDING_PAYMENT", "SYSTEM_API", "Soft-lock kuota & terbit invoice VA/QRIS");
+        save();
+        return { status: 201, data: { ok: true, data: { registration_code: regCode, status: reg.status, amount_due: reg.amount_due, payment_method: body.payment_method || "QRIS", va_or_pay_url: vaUrl, expired_at: expiredAt }, snapshot: snapshot() } };
+      }
+      if (path === "/api/simulate/webhook") {
+        if (body.mode === "BAD_SIG") return { status: 401, data: { ok: false, error: "Invalid webhook signature.", snapshot: snapshot() } };
+        const reg = store.registrations.find((r) => r.registration_code === body.registration_code);
+        if (!reg) return { status: 404, data: { ok: false, error: "Kode pendaftaran tidak ditemukan.", snapshot: snapshot() } };
+        if (reg.status === "ENROLLED") return { status: 200, data: { ok: true, message: "Idempotent OK: Transaksi sudah diproses sebelumnya (ENROLLED).", snapshot: snapshot() } };
+        const pay = store.payments.find((p) => p.registration_id === reg.id);
+        const batch = store.batches.find((b) => b.id === reg.batch_id);
+        const part = store.participants.find((p) => p.id === reg.participant_id);
+        if (body.mode === "ANOMALY") {
+          pay.amount_paid = Math.max(100000, reg.amount_due - 250000); pay.pg_status = "ANOMALY";
+          const old = reg.status; reg.status = "MANUAL_REVIEW";
+          log("REGISTRATION", reg.id, old, "MANUAL_REVIEW", "SYSTEM_WEBHOOK", `Anomali pembayaran: paid=${pay.amount_paid}, due=${reg.amount_due}`);
+          save();
+          return { status: 202, data: { ok: true, status: "MANUAL_REVIEW", message: "Anomali terdeteksi — dieskalasi ke Dashboard Keuangan.", snapshot: snapshot() } };
+        }
+        pay.amount_paid = reg.amount_due; pay.pg_status = "SETTLEMENT"; pay.paid_at = new Date().toISOString();
+        batch.locked_count = Math.max(0, batch.locked_count - 1); batch.enrolled_count += 1;
+        if (batch.enrolled_count >= batch.max_quota) batch.status = "FULL";
+        reg.status = "ENROLLED"; reg.enrolled_at = new Date().toISOString();
+        const lms = { id: `LMS-${String(store.lmsEnrollments.length + 1).padStart(3, "0")}`, registration_id: reg.id, participant_id: part.id, batch_id: batch.id, lms_username: part.email || part.phone_wa, course_url: `https://lms.alhilal-bandung.id/classes/${batch.id}`, lms_status: "ACTIVE", progress_pct: 0, modules: (MODS[batch.id] || []).map((m) => ({ ...m })), activated_at: new Date().toISOString() };
+        store.lmsEnrollments.push(lms);
+        log("REGISTRATION", reg.id, "PENDING_PAYMENT", "ENROLLED", "SYSTEM_WEBHOOK", `Pembayaran valid, kelas ditetapkan & akun LMS aktif (${lms.course_url})`);
+        notify(part.phone_wa, `Halo ${part.full_name}, pendaftaran ${reg.registration_code} LUNAS! Akun LMS Anda aktif (${lms.lms_username}) di ${lms.course_url} untuk kelas ${batch.batch_name} (${batch.schedule_info}).`);
+        save();
+        return { status: 200, data: { ok: true, status: "ENROLLED", lms, message: "Pembayaran valid, akun LMS aktif & E-Card terkirim.", snapshot: snapshot() } };
+      }
+      if (path === "/api/finance/override") {
+        const reg = store.registrations.find((r) => r.registration_code === body.registration_code);
+        if (!reg || reg.status !== "MANUAL_REVIEW") return { status: 400, data: { ok: false, error: "Transaksi tidak berada dalam status MANUAL_REVIEW.", snapshot: snapshot() } };
+        const batch = store.batches.find((b) => b.id === reg.batch_id);
+        const part = store.participants.find((p) => p.id === reg.participant_id);
+        if (body.decision === "APPROVE") {
+          batch.locked_count = Math.max(0, batch.locked_count - 1); batch.enrolled_count += 1;
+          reg.status = "ENROLLED"; reg.enrolled_at = new Date().toISOString();
+          const lms = { id: `LMS-${String(store.lmsEnrollments.length + 1).padStart(3, "0")}`, registration_id: reg.id, participant_id: part.id, batch_id: batch.id, lms_username: part.email || part.phone_wa, course_url: `https://lms.alhilal-bandung.id/classes/${batch.id}`, lms_status: "ACTIVE", progress_pct: 0, modules: (MODS[batch.id] || []).map((m) => ({ ...m })), activated_at: new Date().toISOString() };
+          store.lmsEnrollments.push(lms);
+          log("REGISTRATION", reg.id, "MANUAL_REVIEW", "ENROLLED", "staf_admin_keuangan", body.notes || "Override lunas + auto-aktivasi LMS");
+          notify(part.phone_wa, `Halo ${part.full_name}, pembayaran ${reg.registration_code} telah diverifikasi. Akses LMS Anda aktif di ${lms.course_url} (${batch.batch_name}).`);
+          save();
+          return { status: 200, data: { ok: true, status: "ENROLLED", snapshot: snapshot() } };
+        }
+        batch.locked_count = Math.max(0, batch.locked_count - 1);
+        reg.status = "FAILED";
+        log("REGISTRATION", reg.id, "MANUAL_REVIEW", "FAILED", "staf_admin_keuangan", body.notes || "Dana tidak terverifikasi");
+        notify(part.phone_wa, `Halo ${part.full_name}, pendaftaran ${reg.registration_code} dibatalkan karena dana tidak terverifikasi. Silakan daftar ulang.`);
+        save();
+        return { status: 200, data: { ok: true, status: "FAILED", snapshot: snapshot() } };
+      }
+      if (path === "/api/simulate/expire") {
+        let releasedCount = 0;
+        store.registrations.filter((r) => r.status === "PENDING_PAYMENT").forEach((r) => {
+          const batch = store.batches.find((b) => b.id === r.batch_id);
+          const part = store.participants.find((p) => p.id === r.participant_id);
+          batch.locked_count = Math.max(0, batch.locked_count - 1);
+          r.status = "EXPIRED";
+          log("REGISTRATION", r.id, "PENDING_PAYMENT", "EXPIRED", "SCHEDULER_SLA", "Batas waktu bayar 24 jam terlampaui");
+          notify(part.phone_wa, `Halo ${part.full_name}, tagihan ${r.registration_code} telah kedaluwarsa (24 jam). Kursi kelas dilepas kembali.`);
+          releasedCount++;
+        });
+        save();
+        return { status: 200, data: { ok: true, releasedCount, snapshot: snapshot() } };
+      }
+      if (path === "/api/lms/progress") {
+        const lms = store.lmsEnrollments.find((l) => l.registration_id === body.registration_id);
+        if (!lms) return { status: 404, data: { ok: false, error: "LMS enrollment tidak ditemukan.", snapshot: snapshot() } };
+        const mod = lms.modules.find((m) => m.id === body.module_id);
+        if (mod) mod.done = !mod.done;
+        const doneCount = lms.modules.filter((m) => m.done).length;
+        lms.progress_pct = Math.round((doneCount / lms.modules.length) * 100);
+        lms.lms_status = lms.progress_pct === 100 ? "COMPLETED" : "ACTIVE";
+        save();
+        return { status: 200, data: { ok: true, lms, snapshot: snapshot() } };
+      }
+      return { status: 404, data: { ok: false, error: "Endpoint tidak ditemukan." } };
+    }
+    return { handle };
+  })();
+
   async function api(path, method = "GET", body = null) {
-    const opts = { method, headers: { "Content-Type": "application/json" } };
-    if (body) opts.body = JSON.stringify(body);
-    const res = await fetch(path, opts);
-    const data = await res.json();
-    if (data.snapshot) {
-      state = data.snapshot;
+    if (!useLocalEngine) {
+      try {
+        const opts = { method, headers: { "Content-Type": "application/json" } };
+        if (body) opts.body = JSON.stringify(body);
+        const res = await fetch(path, opts);
+        if (res.ok || (res.status !== 404 && res.status < 500)) {
+          const data = await res.json();
+          if (data.snapshot) {
+            state = data.snapshot;
+            renderAll();
+          }
+          return { status: res.status, data };
+        }
+        useLocalEngine = true;
+      } catch {
+        useLocalEngine = true;
+      }
+    }
+    const localRes = LocalEngine.handle(path, method, body || {});
+    if (localRes.data && localRes.data.snapshot) {
+      state = localRes.data.snapshot;
       renderAll();
     }
-    return { status: res.status, data };
+    return localRes;
   }
 
   async function loadState() {
-    const res = await fetch("/api/state");
-    state = await res.json();
+    try {
+      const res = await fetch("/api/state");
+      if (res.ok) {
+        const data = await res.json();
+        if (data && Array.isArray(data.batches)) {
+          state = data;
+          renderAll();
+          return;
+        }
+      }
+    } catch {}
+    useLocalEngine = true;
+    state = LocalEngine.handle("/api/state", "GET").data;
     renderAll();
   }
 
