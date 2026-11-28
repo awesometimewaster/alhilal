@@ -1,12 +1,8 @@
 {
   "version": 2,
-  "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/index?__path=/api/$1" },
-    { "source": "/(.*)", "destination": "/api/index?__path=/$1" }
-  ],
   "functions": {
-    "api/index.js": {
-      "includeFiles": "{index.html,server.js,registration-service.js}"
+    "api/[...path].js": {
+      "includeFiles": "{server.js,registration-service.js}"
     }
   }
 }
