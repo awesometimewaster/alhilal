@@ -252,29 +252,30 @@ function sendJson(res, statusCode, data) {
 const handleRequest = async (req, res) => {
   const host = req.headers.host || "localhost";
   const url = new URL(req.url, `http://${host}`);
+  const pathname = url.searchParams.get("__path") || url.pathname;
 
   try {
     // Serve Web App UI
-    if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/index.html")) {
+    if (req.method === "GET" && (pathname === "/" || pathname === "/index.html")) {
       const html = fs.readFileSync(path.join(__dirname, "index.html"), "utf-8");
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
       return res.end(html);
     }
 
     // State Snapshot
-    if (req.method === "GET" && url.pathname === "/api/state") {
+    if (req.method === "GET" && pathname === "/api/state") {
       return sendJson(res, 200, db.getSnapshot());
     }
 
     // 1. Create Registration (Portal Self-Service + Soft-Lock Anti-Overbooking)
-    if (req.method === "POST" && url.pathname === "/api/registrations") {
+    if (req.method === "POST" && pathname === "/api/registrations") {
       const body = await readJsonBody(req);
       const result = await createRegistration(db, body);
       return sendJson(res, result.code, { ...result, snapshot: db.getSnapshot() });
     }
 
     // 2. Simulate Payment Gateway Webhook (Paid / Duplicate / Anomaly / Bad Signature)
-    if (req.method === "POST" && url.pathname === "/api/simulate/webhook") {
+    if (req.method === "POST" && pathname === "/api/simulate/webhook") {
       const { registration_code, mode = "PAID" } = await readJsonBody(req);
       const reg = [...db.registrations.values()].find((r) => r.registration_code === registration_code);
       if (!reg) return sendJson(res, 404, { ok: false, error: "Kode pendaftaran tidak ditemukan." });
@@ -300,7 +301,7 @@ const handleRequest = async (req, res) => {
     }
 
     // 3. Finance Exception Override (APPROVE / REJECT)
-    if (req.method === "POST" && url.pathname === "/api/finance/override") {
+    if (req.method === "POST" && pathname === "/api/finance/override") {
       const body = await readJsonBody(req);
       const result = await financeOverride(
         db,
@@ -316,14 +317,14 @@ const handleRequest = async (req, res) => {
     }
 
     // 4. Simulate Timer 24 Hours Auto-Expire (Event-Based Gateway Timeout)
-    if (req.method === "POST" && url.pathname === "/api/simulate/expire") {
+    if (req.method === "POST" && pathname === "/api/simulate/expire") {
       const future25h = new Date(Date.now() + 25 * 60 * 60 * 1000).toISOString();
       const result = await expireUnpaidRegistrations(db, future25h, pushNotification);
       return sendJson(res, 200, { ok: true, ...result, snapshot: db.getSnapshot() });
     }
 
     // 5. Interactive LMS Module Progress Toggle
-    if (req.method === "POST" && url.pathname === "/api/lms/progress") {
+    if (req.method === "POST" && pathname === "/api/lms/progress") {
       const { registration_id, module_id } = await readJsonBody(req);
       const lms = db.lmsEnrollments.get(registration_id);
       if (!lms) return sendJson(res, 404, { ok: false, error: "LMS enrollment tidak ditemukan." });
@@ -336,7 +337,7 @@ const handleRequest = async (req, res) => {
     }
 
     // 6. Reset Demo State
-    if (req.method === "POST" && url.pathname === "/api/reset") {
+    if (req.method === "POST" && pathname === "/api/reset") {
       db.reset();
       return sendJson(res, 200, { ok: true, snapshot: db.getSnapshot() });
     }
